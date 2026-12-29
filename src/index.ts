@@ -6,6 +6,14 @@ export type {
   IUpdateMessageElement,
 } from "./lib/IFrameCommunicatorTypes";
 export type {
+  ContentItem,
+  ContentItemElement,
+  ContentItemElements,
+  LinkedItemsElement,
+  RichTextElement,
+} from "./models/ContentItem";
+export { ElementType } from "./models/ContentItem";
+export type {
   AssetElementUpdateData,
   CustomElementUpdateData,
   DatetimeElementUpdateData,

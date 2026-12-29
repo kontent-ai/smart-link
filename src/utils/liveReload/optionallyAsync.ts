@@ -1,14 +1,14 @@
-import type { IContentItem } from "@kontent-ai/delivery-sdk";
+import type { ContentItem } from "../../models/ContentItem";
 
 export type OptionallyAsync<T> = Readonly<{
   optionallyAsyncFnc: (
-    fetchItems?: (codenames: ReadonlyArray<string>) => Promise<ReadonlyArray<IContentItem>>,
+    fetchItems?: (codenames: ReadonlyArray<string>) => Promise<ReadonlyArray<ContentItem>>,
   ) => T | Promise<T>;
 }>;
 
 export const createOptionallyAsync = <T>(
   fnc: (
-    fetchItems?: (codenames: ReadonlyArray<string>) => Promise<ReadonlyArray<IContentItem>>,
+    fetchItems?: (codenames: ReadonlyArray<string>) => Promise<ReadonlyArray<ContentItem>>,
   ) => T | Promise<T>,
 ): OptionallyAsync<T> => ({
   optionallyAsyncFnc: fnc,
@@ -61,12 +61,12 @@ export const mergeOptionalAsyncs = <T>(
 
 export function evaluateOptionallyAsync<T>(
   fnc: OptionallyAsync<T>,
-  fetchItems: (codenames: ReadonlyArray<string>) => Promise<ReadonlyArray<IContentItem>>,
+  fetchItems: (codenames: ReadonlyArray<string>) => Promise<ReadonlyArray<ContentItem>>,
 ): Promise<T>;
 export function evaluateOptionallyAsync<T>(fnc: OptionallyAsync<T>, fetchItems: null): T;
 export function evaluateOptionallyAsync<T>(
   fnc: OptionallyAsync<T>,
-  fetchItems: null | ((codenames: ReadonlyArray<string>) => Promise<ReadonlyArray<IContentItem>>),
+  fetchItems: null | ((codenames: ReadonlyArray<string>) => Promise<ReadonlyArray<ContentItem>>),
 ): T | Promise<T> {
   return fnc.optionallyAsyncFnc(fetchItems ?? undefined);
 }
