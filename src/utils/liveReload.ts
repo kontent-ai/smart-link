@@ -1,11 +1,20 @@
-import {
-  type ElementModels,
-  type Elements,
-  ElementType,
-  type IContentItem,
-  type IContentItemElements,
-} from "@kontent-ai/delivery-sdk";
 import type { IUpdateMessageData } from "../lib/IFrameCommunicatorTypes";
+import {
+  type AssetsElement,
+  type ContentItem,
+  type ContentItemElement,
+  type ContentItemElements,
+  type CustomElement,
+  type DateTimeElement,
+  ElementType,
+  type LinkedItemsElement,
+  type MultipleChoiceElement,
+  type NumberElement,
+  type RichTextElement,
+  type TaxonomyElement,
+  type TextElement,
+  type UrlSlugElement,
+} from "../models/ContentItem";
 import type {
   CustomElementUpdateData,
   DatetimeElementUpdateData,
@@ -27,10 +36,10 @@ import {
  * This function takes a content item and an update message, and returns a new content item with the updates applied.
  * The update is applied recursively to all linked items within the content item.
  */
-export const applyUpdateOnItem = <Elements extends IContentItemElements>(
-  item: IContentItem<Elements>,
+export const applyUpdateOnItem = <Elements extends ContentItemElements>(
+  item: ContentItem<Elements>,
   update: IUpdateMessageData,
-): IContentItem<Elements> =>
+): ContentItem<Elements> =>
   evaluateOptionallyAsync(applyUpdateOnItemOptionallyAsync(item, update), null);
 
 /**
@@ -39,21 +48,21 @@ export const applyUpdateOnItem = <Elements extends IContentItemElements>(
  * and returns a promise that resolves to a new content item with the updates applied.
  * The update is applied recursively to all linked items within the content item.
  */
-export const applyUpdateOnItemAndLoadLinkedItems = async <Elements extends IContentItemElements>(
-  item: IContentItem<Elements>,
+export const applyUpdateOnItemAndLoadLinkedItems = async <Elements extends ContentItemElements>(
+  item: ContentItem<Elements>,
   update: IUpdateMessageData,
-  fetchItems: (itemCodenames: ReadonlyArray<string>) => Promise<ReadonlyArray<IContentItem>>,
-): Promise<IContentItem<Elements>> =>
+  fetchItems: (itemCodenames: ReadonlyArray<string>) => Promise<ReadonlyArray<ContentItem>>,
+): Promise<ContentItem<Elements>> =>
   Promise.resolve(
     evaluateOptionallyAsync(applyUpdateOnItemOptionallyAsync(item, update), fetchItems),
   );
 
-const applyUpdateOnItemOptionallyAsync = <Elements extends IContentItemElements>(
-  item: IContentItem<Elements>,
+const applyUpdateOnItemOptionallyAsync = <Elements extends ContentItemElements>(
+  item: ContentItem<Elements>,
   update: InternalUpdateMessage,
-  updatedItem: IContentItem<Elements> | null = null,
+  updatedItem: ContentItem<Elements> | null = null,
   processedItemsPath: ReadonlyArray<string> = [],
-): OptionallyAsync<IContentItem<Elements>> => {
+): OptionallyAsync<ContentItem<Elements>> => {
   const shouldApplyOnThisItem =
     item.system.codename === update.item.codename &&
     item.system.language === update.variant.codename;
@@ -72,7 +81,7 @@ const applyUpdateOnItemOptionallyAsync = <Elements extends IContentItemElements>
       }
 
       if (element.type === ElementType.ModularContent || element.type === ElementType.RichText) {
-        const typedItemElement = element as Elements.LinkedItemsElement | Elements.RichTextElement;
+        const typedItemElement = element as LinkedItemsElement | RichTextElement;
 
         return applyOnOptionallyAsync(
           mergeOptionalAsyncs(
@@ -130,55 +139,44 @@ const closesCycleWithoutUpdate = (
 };
 
 const applyUpdateOnElement = (
-  element: ElementModels.IElement<unknown>,
+  element: ContentItemElement<unknown>,
   update: InternalUpdateElementMessage,
-): OptionallyAsync<ElementModels.IElement<unknown>> => {
+): OptionallyAsync<ContentItemElement<unknown>> => {
   switch (update.type) {
     case ElementType.Text:
     case ElementType.Number:
     case ElementType.UrlSlug:
       return createOptionallyAsync(() =>
-        applySimpleElement(
-          element as Elements.TextElement | Elements.NumberElement | Elements.UrlSlugElement,
-          update,
-        ),
+        applySimpleElement(element as TextElement | NumberElement | UrlSlugElement, update),
       );
     case ElementType.ModularContent:
-      return applyLinkedItemsElement(element as Elements.LinkedItemsElement, update);
+      return applyLinkedItemsElement(element as LinkedItemsElement, update);
     case ElementType.RichText:
-      return applyRichTextElement(element as Elements.RichTextElement, update);
+      return applyRichTextElement(element as RichTextElement, update);
     case ElementType.MultipleChoice:
       return createOptionallyAsync(() =>
         applyArrayElement(
-          element as Elements.MultipleChoiceElement,
+          element as MultipleChoiceElement,
           update,
           (o1, o2) => o1?.codename === o2?.codename,
         ),
       );
     case ElementType.DateTime:
-      return createOptionallyAsync(() =>
-        applyDateTimeElement(element as Elements.DateTimeElement, update),
-      );
+      return createOptionallyAsync(() => applyDateTimeElement(element as DateTimeElement, update));
     case ElementType.Asset:
       return createOptionallyAsync(() =>
-        applyArrayElement(
-          element as Elements.AssetsElement,
-          update,
-          (a1, a2) => a1?.url === a2?.url,
-        ),
+        applyArrayElement(element as AssetsElement, update, (a1, a2) => a1?.url === a2?.url),
       );
     case ElementType.Taxonomy:
       return createOptionallyAsync(() =>
         applyArrayElement(
-          element as Elements.TaxonomyElement,
+          element as TaxonomyElement,
           update,
           (t1, t2) => t1?.codename === t2?.codename,
         ),
       );
     case ElementType.Custom:
-      return createOptionallyAsync(() =>
-        applyCustomElement(element as Elements.CustomElement, update),
-      );
+      return createOptionallyAsync(() => applyCustomElement(element as CustomElement, update));
     default:
       return createOptionallyAsync(() => element);
   }
@@ -189,17 +187,17 @@ type ElementUpdate<El extends Readonly<{ value: unknown }>> = Readonly<{
 }>;
 
 const applyCustomElement = (
-  element: Elements.CustomElement<unknown>,
+  element: CustomElement<unknown>,
   update: CustomElementUpdateData,
-): Elements.CustomElement<unknown> =>
+): CustomElement<unknown> =>
   typeof element.value === "string" && element.value !== update.data.value
     ? { ...element, value: update.data.value }
     : element;
 
 const applyDateTimeElement = (
-  element: Elements.DateTimeElement,
+  element: DateTimeElement,
   update: DatetimeElementUpdateData,
-): Elements.DateTimeElement =>
+): DateTimeElement =>
   element.value === update.data.value && element.displayTimeZone === update.data.displayTimeZone
     ? element
     : { ...element, value: update.data.value, displayTimeZone: update.data.displayTimeZone };
@@ -224,9 +222,9 @@ const applyArrayElement = <
     : { ...element, value: update.data.value };
 
 const applyLinkedItemsElement = (
-  element: Elements.LinkedItemsElement,
+  element: LinkedItemsElement,
   update: LinkedItemsElementUpdateData,
-): OptionallyAsync<Elements.LinkedItemsElement> => {
+): OptionallyAsync<LinkedItemsElement> => {
   if (areLinkedItemsSame(element.value, update.data.value)) {
     return createOptionallyAsync(() => element);
   }
@@ -242,9 +240,9 @@ const applyLinkedItemsElement = (
 };
 
 const applyRichTextElement = (
-  element: Elements.RichTextElement,
+  element: RichTextElement,
   update: RichTextElementUpdateData,
-): OptionallyAsync<Elements.RichTextElement> => {
+): OptionallyAsync<RichTextElement> => {
   if (areRichTextElementsSame(element, update.data)) {
     return createOptionallyAsync(() => element);
   }
@@ -277,7 +275,7 @@ const applyRichTextElement = (
   );
 };
 
-const areItemsSame = (item1: IContentItem, item2: IContentItem): boolean =>
+const areItemsSame = (item1: ContentItem, item2: ContentItem): boolean =>
   item1.system.codename === item2.system.codename &&
   item1.system.language === item2.system.language &&
   Object.entries(item1.elements).every(([codename, el1]) =>
@@ -285,8 +283,8 @@ const areItemsSame = (item1: IContentItem, item2: IContentItem): boolean =>
   );
 
 const areElementsSame = (
-  el1: ElementModels.IElement<unknown>,
-  el2: ElementModels.IElement<unknown>,
+  el1: ContentItemElement<unknown>,
+  el2: ContentItemElement<unknown>,
 ): boolean => {
   switch (el1.type) {
     case ElementType.Text:
@@ -294,8 +292,8 @@ const areElementsSame = (
     case ElementType.UrlSlug:
       return el1.value === el2.value;
     case ElementType.MultipleChoice: {
-      const typedElement1 = el1 as Elements.MultipleChoiceElement;
-      const typedElement2 = el2 as Elements.MultipleChoiceElement;
+      const typedElement1 = el1 as MultipleChoiceElement;
+      const typedElement2 = el2 as MultipleChoiceElement;
       return (
         typedElement1.value.length === typedElement2.value.length &&
         typedElement1.value.every(
@@ -304,37 +302,37 @@ const areElementsSame = (
       );
     }
     case ElementType.DateTime: {
-      const typedElement1 = el1 as Elements.DateTimeElement;
-      const typedElement2 = el2 as Elements.DateTimeElement;
+      const typedElement1 = el1 as DateTimeElement;
+      const typedElement2 = el2 as DateTimeElement;
       return (
         typedElement1.value === typedElement2.value &&
         typedElement1.displayTimeZone === typedElement2.displayTimeZone
       );
     }
     case ElementType.RichText: {
-      const typedElement1 = el1 as Elements.RichTextElement;
-      const typedElement2 = el2 as Elements.RichTextElement;
+      const typedElement1 = el1 as RichTextElement;
+      const typedElement2 = el2 as RichTextElement;
       return areRichTextElementsSame(typedElement1, typedElement2);
     }
     case ElementType.Taxonomy: {
-      const typedElement1 = el1 as Elements.TaxonomyElement;
-      const typedElement2 = el2 as Elements.TaxonomyElement;
+      const typedElement1 = el1 as TaxonomyElement;
+      const typedElement2 = el2 as TaxonomyElement;
       return (
         typedElement1.value.length === typedElement2.value.length &&
         typedElement1.value.every((term, i) => term.codename === typedElement2.value[i].codename)
       );
     }
     case ElementType.Asset: {
-      const typedElement1 = el1 as Elements.AssetsElement;
-      const typedElement2 = el2 as Elements.AssetsElement;
+      const typedElement1 = el1 as AssetsElement;
+      const typedElement2 = el2 as AssetsElement;
       return (
         typedElement1.value.length === typedElement2.value.length &&
         typedElement1.value.every((asset, i) => asset.url === typedElement2.value[i].url)
       );
     }
     case ElementType.ModularContent: {
-      const typedElement1 = el1 as Elements.LinkedItemsElement;
-      const typedElement2 = el2 as Elements.LinkedItemsElement;
+      const typedElement1 = el1 as LinkedItemsElement;
+      const typedElement2 = el2 as LinkedItemsElement;
       return (
         typedElement1.value.length === typedElement2.value.length &&
         typedElement1.value.every((item, i) => item === typedElement2.value[i])
@@ -348,8 +346,8 @@ const areElementsSame = (
 };
 
 const areRichTextElementsSame = (
-  el1: Omit<Elements.RichTextElement, "name" | "type">,
-  el2: Omit<Elements.RichTextElement, "name" | "type">,
+  el1: Omit<RichTextElement, "name" | "type">,
+  el2: Omit<RichTextElement, "name" | "type">,
 ): boolean =>
   el1.value === el2.value &&
   el1.links.length === el2.links.length &&
@@ -362,8 +360,8 @@ const areRichTextElementsSame = (
   el1.linkedItems.every((item, i) => areItemsSame(item, el2.linkedItems[i]));
 
 const updateComponents = (
-  newItems: ReadonlyArray<IContentItem>,
-  oldItems: ReadonlyArray<IContentItem>,
+  newItems: ReadonlyArray<ContentItem>,
+  oldItems: ReadonlyArray<ContentItem>,
 ) =>
   mergeOptionalAsyncs(
     oldItems.map((item) => {
@@ -377,7 +375,7 @@ const updateComponents = (
 
 const updateLinkedItems = (
   newValue: ReadonlyArray<string>,
-  loadedItems: ReadonlyArray<IContentItem>,
+  loadedItems: ReadonlyArray<ContentItem>,
 ) => {
   const itemsByCodename = new Map(loadedItems.map((i) => [i.system.codename, i]));
   const newLinkedItems = newValue.map((codename) => itemsByCodename.get(codename) ?? codename);
@@ -403,7 +401,7 @@ const areLinkedItemsSame = (items1: ReadonlyArray<string>, items2: ReadonlyArray
 const notNull = <T>(value: T | null): value is T => value !== null;
 const isString = (value: unknown): value is string => typeof value === "string";
 
-// Simplified IUpdateMessageData to make it possible converting IContentItem into it
+// Simplified IUpdateMessageData to make it possible converting ContentItem into it
 type InternalUpdateMessage = Readonly<{
   variant: Readonly<{ codename: string }>;
   item: Readonly<{ codename: string }>;
@@ -413,7 +411,7 @@ type InternalUpdateMessage = Readonly<{
 type InternalUpdateElementMessage = Readonly<{ element: Readonly<{ codename: string }> }> &
   ElementUpdateData;
 
-const convertItemToUpdate = (item: IContentItem): InternalUpdateMessage => ({
+const convertItemToUpdate = (item: ContentItem): InternalUpdateMessage => ({
   variant: { codename: item.system.language },
   item: { codename: item.system.codename },
   elements: Object.entries(item.elements).map(([elCodename, el]) => {
@@ -434,28 +432,28 @@ const convertItemToUpdate = (item: IContentItem): InternalUpdateMessage => ({
         return {
           element: { codename: elCodename },
           type: el.type,
-          data: el as Elements.DateTimeElement,
+          data: el as DateTimeElement,
         };
       }
       case ElementType.RichText: {
         return {
           element: { codename: elCodename },
           type: el.type,
-          data: el as Elements.RichTextElement,
+          data: el as RichTextElement,
         };
       }
       case ElementType.Taxonomy: {
         return {
           element: { codename: elCodename },
           type: el.type,
-          data: el as Elements.TaxonomyElement,
+          data: el as TaxonomyElement,
         };
       }
       case ElementType.ModularContent: {
         return {
           element: { codename: elCodename },
           type: el.type,
-          data: el as Elements.LinkedItemsElement,
+          data: el as LinkedItemsElement,
         };
       }
       case ElementType.Unknown:

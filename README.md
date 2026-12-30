@@ -389,6 +389,9 @@ To easily apply the updates on you items, SDKs provide you wtih helper functions
 
   - `applyUpdateOnItemAndLoadLinkedItems` - A function that applies updates to the content item and attempts to load newly added linked items using the provided callback function. The callback function should handle loading the items from the Delivery API, including any polling logic needed since newly added items may not be immediately available.
 
+> [!IMPORTANT]
+> Both functions expect content items in the layout returned by `@kontent-ai/delivery-sdk` v16, described by the exported `ContentItem` type and `ElementType` enum. Every linked items and rich text element must have a `linkedItems` array with the items that were loaded (it can be empty). The functions can throw an error if the property is missing. Convert items from other sources, such as raw Delivery API responses or `@kontent-ai/delivery-sdk` v17, before passing them in. The rest of the Smart Link SDK works with any way of fetching content.
+
 ```ts
 import KontentSmartLink, { KontentSmartLinkEvent, applyUpdateOnItem, applyUpdateOnItemAndLoadLinkedItems } from '@kontent-ai/smart-link';
 

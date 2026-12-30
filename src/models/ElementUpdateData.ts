@@ -1,50 +1,52 @@
-import type { Elements } from "@kontent-ai/delivery-sdk";
-import type { ElementType } from "@kontent-ai/delivery-sdk/dist/cjs/elements/element-type";
+import type {
+  AssetsElement,
+  CustomElement,
+  DateTimeElement,
+  ElementType,
+  LinkedItemsElement,
+  MultipleChoiceElement,
+  NumberElement,
+  RichTextElement,
+  TaxonomyElement,
+  TextElement,
+  UrlSlugElement,
+} from "./ContentItem";
 
 type ElementUpdateDataTemplate<TElement, TType extends ElementType> = {
   readonly type: TType;
   readonly data: Omit<TElement, "type" | "name">;
 };
 
-export type AssetElementUpdateData = ElementUpdateDataTemplate<
-  Elements.AssetsElement,
-  ElementType.Asset
->;
+export type AssetElementUpdateData = ElementUpdateDataTemplate<AssetsElement, ElementType.Asset>;
 export type CustomElementUpdateData = ElementUpdateDataTemplate<
   // biome-ignore lint/suspicious/noExplicitAny: Kept any as it is exported and might introduce breaking change if changed to unknown
-  Elements.CustomElement<any>,
+  CustomElement<any>,
   ElementType.Custom
 >;
 export type DatetimeElementUpdateData = ElementUpdateDataTemplate<
-  Elements.DateTimeElement,
+  DateTimeElement,
   ElementType.DateTime
 >;
 export type LinkedItemsElementUpdateData = ElementUpdateDataTemplate<
-  Elements.LinkedItemsElement,
+  LinkedItemsElement,
   ElementType.ModularContent
 >;
 export type MultipleChoiceElementUpdateData = ElementUpdateDataTemplate<
-  Elements.MultipleChoiceElement,
+  MultipleChoiceElement,
   ElementType.MultipleChoice
 >;
-export type NumberElementUpdateData = ElementUpdateDataTemplate<
-  Elements.NumberElement,
-  ElementType.Number
->;
+export type NumberElementUpdateData = ElementUpdateDataTemplate<NumberElement, ElementType.Number>;
 export type RichTextElementUpdateData = ElementUpdateDataTemplate<
-  Elements.RichTextElement,
+  RichTextElement,
   ElementType.RichText
 >;
 export type TaxonomyElementUpdateData = ElementUpdateDataTemplate<
-  Elements.TaxonomyElement,
+  TaxonomyElement,
   ElementType.Taxonomy
 >;
-export type TextElementUpdateData = ElementUpdateDataTemplate<
-  Elements.TextElement,
-  ElementType.Text
->;
+export type TextElementUpdateData = ElementUpdateDataTemplate<TextElement, ElementType.Text>;
 export type UrlSlugElementUpdateData = ElementUpdateDataTemplate<
-  Elements.UrlSlugElement,
+  UrlSlugElement,
   ElementType.UrlSlug
 >;
 
